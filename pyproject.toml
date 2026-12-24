@@ -21,7 +21,7 @@ dependencies = [
 packages = ["app"]
 
 [dependency-groups]
-dev = ["black>=24"]
+dev = ["black>=24", "pytest>=8,<10"]
 
 [tool.black]
 line-length = 200

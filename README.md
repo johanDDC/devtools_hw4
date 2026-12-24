@@ -167,3 +167,25 @@ docker compose up -d
 ```
 
 После повторной авторизации `GET /facts` возвращает сохранённые до перезапуска записи.
+
+## Тесты
+
+Тесты используют синтетические данные и подменяют ответ OpenRouter. Для запуска необходимы Docker и uv. 
+Следующая команда поднимает отдельную тестовую базу PostgreSQL на порту 55432:
+
+```bash
+docker run --rm -d --name memory-test-db -e POSTGRES_USER=memory_test -e POSTGRES_PASSWORD=memory_test -e POSTGRES_DB=memory_test -p 127.0.0.1:55432:5432 postgres:16
+docker exec memory-test-db pg_isready -h 127.0.0.1 -U memory_test -d memory_test
+```
+
+Из корня проекта запустите тесты с Python 3.12 и группой зависимостей `dev`.
+
+```bash
+uv run --python 3.12 --group dev python -m pytest -q tests/test_api.py
+```
+
+После завершения остановите тестовую базу.
+
+```bash
+docker stop memory-test-db
+```
