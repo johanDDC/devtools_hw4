@@ -4,6 +4,16 @@
 
 Из переданного диалога сервис (путём похода в OpenRouter) факты о пользователе и сохраняет в PostgreSQL. Пользователь может получить список фактов после авторизации.
 
+## Устройство сервиса
+
+Маршруты находятся в `app/routes.py`, схемы Pydantic — в `app/schemas.py`, основная логика — в `app/services.py`, а работа с базой данных и ORM-модель — в `app/db.py` и `app/models.py`.
+
+Например, при запросе `POST /forward`:
+
+1. FastAPI проверяет тело запроса по схеме `ForwardRequest`. Зависимость `Depends(current_user)` из `app/auth.py` проверяет JWT и возвращает id пользователя, а `Depends(get_session)` из `app/db.py` предоставляет сессию базы данных.
+2. Маршрут передаёт эти данные в `extract_and_save_facts` из `app/services.py`. Функция передаёт сообщения и время начала диалога в Jinja-шаблон, отправляет промпт в OpenRouter и проверяет ответ по схеме `ExtractedFacts`.
+3. Функция `save_facts` из `app/db.py` сохраняет факты в PostgreSQL одной транзакцией с помощью SQLAlchemy и модели `Fact`. Маршрут возвращает результат по схеме `FactsResponse`.
+
 ## Настройка
 
 Для запуска требуется API-ключ [OpenRouter](https://openrouter.ai/keys). Используется (бесплатная) модель `nvidia/nemotron-3.5-super-vl:free`, локальные веса скачивать не требуется. Шаблон извлечения фактов находится в `resources/extract_facts.jinja`.
