@@ -18,21 +18,7 @@
 
 Для запуска требуется API-ключ [OpenRouter](https://openrouter.ai/keys). Используется (бесплатная) модель `nvidia/nemotron-3.5-super-vl:free`, локальные веса скачивать не требуется. Шаблон извлечения фактов находится в `resources/extract_facts.jinja`.
 
-В корне репозитория создайте файл `.env` или дополните существующий файл следующими переменными. Указанные логин и пароль предназначены для локального демонстрационного запуска.
-
-```dotenv
-POSTGRES_DB=memory
-POSTGRES_USER=memory
-POSTGRES_PASSWORD=demo_db_password
-APP_USERNAME=demo
-APP_PASSWORD=demo_password
-JWT_SECRET=<сгенерированный секрет>
-OPENROUTER_MODEL=nvidia/nemotron-3.5-super-vl:free
-OPENROUTER_API_KEY=<openrouter ключ>
-```
-Важно использовать URL-безопасные символы в пароле PostgreSQL, поскольку он подставляется в строку подключения к БД.
-
-Сгенерировать секрет JWT можно следующей командой. Скопируйте результат в `JWT_SECRET`.
+Создайте файл `.env` исползуя шаблон `.env.example`. укажите ключ OpenRouter и заполните `JWT_SECRET`:
 
 ```bash
 python -c 'import secrets; print(secrets.token_hex(32))'
@@ -40,16 +26,48 @@ python -c 'import secrets; print(secrets.token_hex(32))'
 
 ## Запуск
 
-Из корня репозитория выполните команды.
+Запустите контейнеры из корня репозитория.
 
 ```bash
 docker compose up -d --build
 docker compose ps
+curl -sS -i http://localhost:8000/info
 ```
 
-Docker Compose запускает FastAPI на порту 8000 и PostgreSQL. Сервис создаёт таблицы при старте. Данные хранятся в именованном томе `pgdata` и сохраняются после перезапуска контейнеров.
+Дождитесь ответа HTTP 200 от `/info`. Для новой пустой базы примените миграции.
+
+```bash
+docker compose exec api alembic upgrade head
+```
+
+Docker Compose запускает FastAPI на порту 8000 и PostgreSQL. Alembic создаёт схему базы данных. Данные хранятся в именованном томе `pgdata` и сохраняются после перезапуска контейнеров.
 
 Документация API и интерактивный Swagger UI доступны по адресу [http://localhost:8000/docs](http://localhost:8000/docs).
+
+### Существующая база до Alembic
+
+Если база создана предыдущей версией сервиса, после запуска и проверки готовности контейнеров проверьте её схему.
+
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\d+ facts"'
+```
+Ожидается примерно такой ответ:
+
+|  Column   |            Type             | 
+|-----------|-----------------------------|
+| id        | integer                     |
+| user_id   | integer                     |
+| text      | text                        |
+| timestamp | timestamp without time zone |
+
+Если схема совпадает и миграции Alembic ещё не применялись, отметьте начальную ревизию и примените последующие миграции.
+
+```bash
+docker compose exec api alembic stamp 20261224_0001
+docker compose exec api alembic upgrade head
+```
+
+При отличиях сначала приведите схему к ожидаемой, сохранив данные.
 
 ## Начальные данные
 
@@ -170,7 +188,7 @@ docker compose up -d
 
 ## Тесты
 
-Тесты используют синтетические данные и подменяют ответ OpenRouter. Для запуска необходимы Docker и uv. 
+Тесты применяют миграции Alembic к отдельной базе, используют синтетические данные и подменяют ответ OpenRouter. Для запуска необходимы Docker и uv.
 Следующая команда поднимает отдельную тестовую базу PostgreSQL на порту 55432:
 
 ```bash

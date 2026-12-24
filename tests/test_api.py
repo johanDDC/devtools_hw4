@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 from uuid import uuid4
 
 import httpx
@@ -11,16 +14,27 @@ TEST_PASSWORD = "test-password"
 TIMESTAMP = "2026-12-24 10:00:00"
 
 
+@pytest.fixture(scope="session", autouse=True)
+def prepare_database():
+    environment = os.environ.copy()
+    environment["DATABASE_URL"] = TEST_DATABASE_URL
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        env=environment,
+        check=True,
+    )
+
+
 @pytest.fixture
 def client(monkeypatch):
-    from app.main import app
-
     monkeypatch.setenv("DATABASE_URL", TEST_DATABASE_URL)
     monkeypatch.setenv("APP_USERNAME", TEST_USERNAME)
     monkeypatch.setenv("APP_PASSWORD", TEST_PASSWORD)
     monkeypatch.setenv("JWT_SECRET", "test-secret-with-at-least-32-bytes")
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.setenv("OPENROUTER_MODEL", "test-model")
+
+    from app.main import app
 
     with TestClient(app) as test_client:
         yield test_client

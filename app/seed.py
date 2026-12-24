@@ -9,7 +9,7 @@ from datetime import datetime
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.models import Fact
-from app.db import Session, close_db, init_db, read_facts
+from app.db import Session, close_db, read_facts
 
 USER_ID = 1
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -32,7 +32,6 @@ def parse_facts(data: list[dict[str, Any]]) -> list[tuple[str, datetime]]:
 
 async def seed_facts(facts: list[tuple[str, datetime]]) -> int:
     try:
-        await init_db()
         async with Session() as session:
             existing = await read_facts(session, USER_ID)
             known = {(fact.text, fact.timestamp) for fact in existing}

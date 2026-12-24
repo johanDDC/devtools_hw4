@@ -3,12 +3,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.routes import router
-from app.db import close_db, init_db
+from app.db import close_db
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await init_db()
     try:
         yield
     finally:

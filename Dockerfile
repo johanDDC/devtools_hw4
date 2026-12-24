@@ -6,6 +6,8 @@ COPY app/ app/
 RUN pip install --no-cache-dir .
 
 COPY resources/extract_facts.jinja resources/extract_facts.jinja
+COPY alembic.ini .
+COPY migrations/ migrations/
 
 RUN useradd --create-home appuser
 USER appuser
